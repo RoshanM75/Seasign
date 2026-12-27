@@ -14,7 +14,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:pages": "next build pages-site --webpack && tsx scripts/pages-media.ts",
+    "test:pages": "tsx tests/pages.ts",
+    "publish:pages": "npm run build:pages && npm run test:pages && tsx scripts/publish-pages.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

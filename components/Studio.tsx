@@ -1,10 +1,13 @@
 'use client'
+import { saveLocal } from './localProjects'
 import { useRef, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Undo2, Redo2, Move, Lock, Box, ArrowRight, RotateCcw } from 'lucide-react'
 import {
+  pagesBase,
+  projectHref,
   initial,
   editable,
   preview,
@@ -26,9 +29,10 @@ const Drape = dynamic(() => import('./Drape'), {
   ssr: false,
   loading: () => <p>Loading fabric…</p>,
 })
-export function Studio({ id }: { id?: string }) {
+export function Studio({ id: routeId }: { id?: string }) {
   const { projects, works, orders } = useApp()
   const params = useSearchParams()
+  const id = pagesBase ? params.get('project') : routeId
   const project = projects.find((p) => p.id === id)
   const c = orders.find((o) => o.id === params.get('revise'))
   const requested = c?.work || project?.look.work || params.get('work')
@@ -86,6 +90,14 @@ function Editor({
   async function save(next = false) {
     setSaving(true)
     try {
+      if (pagesBase) {
+        const id = project?.id || crypto.randomUUID()
+        saveLocal({ id, look }, projects)
+        sessionStorage.removeItem(draftKey)
+        router.replace(projectHref(id))
+        notify('Saved on this browser')
+        return
+      }
       if (!me) await post({ action: 'demo', id: 'designer' })
       const result = await post({ action: 'save', look, id: revision ? undefined : project?.id })
       sessionStorage.removeItem(draftKey)
@@ -179,7 +191,16 @@ function Editor({
           <RotateCcw />
         </button>
         <div className="flex" />
-        {locked ? (
+        {pagesBase ? (
+          <>
+            <Link className="textLink" href="/saved">
+              Saved
+            </Link>
+            <button className="btn" disabled={busy} onClick={() => save()}>
+              Save project
+            </button>
+          </>
+        ) : locked ? (
           <Link className="btn" href="/account">
             Switch to designer
           </Link>
@@ -260,7 +281,7 @@ function Editor({
             <details>
               <summary>Saved projects</summary>
               {projects.map((p) => (
-                <Link className="projectLink" key={p.id} href={'/studio/' + p.id}>
+                <Link className="projectLink" key={p.id} href={projectHref(p.id)}>
                   {works.find((v) => v.id === p.look.work)?.title || 'Unavailable'} ·{' '}
                   {p.look.garment}
                 </Link>
@@ -390,10 +411,14 @@ function Editor({
           <div className={tab === 'Terms' ? 'selected' : ''}>
             <Terms w={w} scope={look.scope} />
             <Link href={'/work/' + w.id} className="underline">
-              Compare licences or ask the artist
+              {pagesBase ? 'Compare licences' : 'Compare licences or ask the artist'}
             </Link>
-            {!me && <small>Save or request to continue as the local demo designer.</small>}
-            {project && can('share') && (
+            {pagesBase ? (
+              <small>Projects stay in this browser. No licence is issued.</small>
+            ) : (
+              !me && <small>Save or request to continue as the local demo designer.</small>
+            )}
+            {!pagesBase && project && can('share') && (
               <>
                 <button
                   onClick={() => send({ action: 'share', id: project.id, enable: !project.shared })}

@@ -6,6 +6,23 @@ A local textile licensing and commissioning demo built with Next.js, React, Type
 
 [Phone](docs/screenshots/phone.jpg) · [Tablet](docs/screenshots/tablet.jpg) · [Explore](docs/screenshots/collection.jpg) · [Studio](docs/screenshots/studio.jpg) · [3D inspection](docs/screenshots/drape.jpg)
 
+## Publish on GitHub Pages
+
+The `main` branch holds the full application. The `pages` branch holds the ready-to-serve static preview, including `.nojekyll` for Next.js files.
+
+1. Open [Settings → Pages](https://github.com/RoshanM75/Seasign/settings/pages).
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Select **pages** and **/ (root)**, then **Save**.
+4. When GitHub finishes deploying, use **Visit site**. The default project address is [roshanm75.github.io/Seasign/](https://roshanm75.github.io/Seasign/).
+
+The Pages edition includes the interactive cover, collection, artist portfolios, textile library and Studio. Bookmarks and projects stay in the current browser. It exports the fictional seed collection only. Accounts, uploads, sharing, payments and order review require the full server below. No private database or uploaded file is included in the site build.
+
+### Update the Pages branch
+
+After committing source changes and pushing to `main`, run `npm ci` and `npm run publish:pages` with Node.js 24, Chromium and Git push access to `origin`. The command builds the static site, tests it at the repository subpath, and pushes the output to `pages` without switching branches or force-pushing. Subsequent updates to the selected Pages branch trigger GitHub’s deployment. Pushing source changes alone does not refresh the static site.
+
+To build and verify without pushing, run `npm run build:pages` followed by `npm run test:pages`. The export is in `pages-site/out/`. Its base path is configured in `pages-site/next.config.ts` for this repository name.
+
 ## Run locally
 
 Use Node.js 24 with npm. No accounts with outside services, keys, or separate database server are required.

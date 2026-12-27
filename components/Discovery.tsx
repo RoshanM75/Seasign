@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowUpRight, SlidersHorizontal, Search, ZoomIn, Dices, Lock } from 'lucide-react'
 import {
+  pagesBase,
   defaultDetail,
   initial,
   allowed,
@@ -82,7 +83,7 @@ export function Explore() {
     const p = new URLSearchParams(window.location.search)
     if (value) p.set(key, value)
     else p.delete(key)
-    window.history.replaceState(null, '', '/explore?' + p)
+    window.history.replaceState(null, '', window.location.pathname + '?' + p)
   }
   const keys: (keyof ReturnType<typeof values>)[] = [
     'Country',
@@ -158,7 +159,11 @@ export function Explore() {
           <button
             className="underline"
             onClick={() =>
-              window.history.replaceState(null, '', cloth ? '/explore' : '/explore?view=worn')
+              window.history.replaceState(
+                null,
+                '',
+                window.location.pathname + (cloth ? '' : '?view=worn'),
+              )
             }
           >
             Clear all
@@ -175,6 +180,12 @@ export function Explore() {
 }
 function Inquiry({ artist, w }: { artist: Artist; w?: Work }) {
   const { me, send, pending } = useApp()
+  if (pagesBase)
+    return (
+      <Link className="textLink" href="/guide">
+        How commissions work <ArrowUpRight />
+      </Link>
+    )
   return (
     <details className="ask">
       <summary>Ask the artist</summary>

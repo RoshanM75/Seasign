@@ -211,7 +211,11 @@ export const money = (cents: number, currency = 'SGD') =>
     maximumFractionDigits: 2,
   })
 export const feeFor = (price: number, bps: number) => Math.round((price * bps) / 10000)
-export const preview = (id: string) => '/media/' + id
+export const pagesBase = process.env.NEXT_PUBLIC_PAGES_BASE || ''
+export const preview = (id: string) =>
+  pagesBase ? pagesBase + '/media/' + id + '.webp' : '/media/' + id
+export const projectHref = (id: string) =>
+  pagesBase ? '/studio?project=' + encodeURIComponent(id) : '/studio/' + id
 export function credit(w: Work) {
   return w.credit
 }

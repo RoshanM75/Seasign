@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { feeFor, money, preview, type Work } from '@/lib/model'
+import { projectHref, feeFor, money, preview, type Work } from '@/lib/model'
 import { ButtonLink, Copy, Credit, SignIn, useApp } from './common'
 import { Cards } from './Discovery'
 import { OrderList } from './Orders'
@@ -221,11 +221,11 @@ export function Saved() {
           const w = works.find((v) => v.id === p.look.work)
           return w ? (
             <div key={p.id}>
-              <Link className="tile" href={'/studio/' + p.id}>
+              <Link className="tile" href={projectHref(p.id)}>
                 <Mannequin look={p.look} />
               </Link>
               <Credit w={w} copy={false} />
-              <Link className="textLink" href={'/studio/' + p.id}>
+              <Link className="textLink" href={projectHref(p.id)}>
                 Open {p.look.garment} →
               </Link>
             </div>

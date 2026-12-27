@@ -7,12 +7,22 @@ import {
   Check,
   Copy as CopyIcon,
   Menu,
+  BookOpen,
   UserRound,
   X,
   ArrowUpRight,
 } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
-import { money, preview, allowed, feeFor, type Data, type Work, type Audience } from '@/lib/model'
+import {
+  pagesBase,
+  money,
+  preview,
+  allowed,
+  feeFor,
+  type Data,
+  type Work,
+  type Audience,
+} from '@/lib/model'
 
 type Result = { id: string; key?: string; url?: string; replayed?: boolean }
 export async function post(payload: object): Promise<Result> {
@@ -99,9 +109,11 @@ export function Shell({ data, children }: { data: Data; children: React.ReactNod
       <footer>
         <Logo />
         <p>
-          {data.demo
-            ? 'Local demo · Fictional studios & illustrative images · Test transactions only'
-            : 'Textile reference library'}
+          {pagesBase
+            ? 'Static preview · Fictional studios & illustrative images · No transactions'
+            : data.demo
+              ? 'Local demo · Fictional studios & illustrative images · Test transactions only'
+              : 'Textile reference library'}
         </p>
         <Link href="/library">
           Textile library <ArrowUpRight />
@@ -182,10 +194,17 @@ function Header() {
           {saved.length > 0 && <b>{saved.length}</b>}
           <span>Saved</span>
         </Link>
-        <Link aria-label="Account" href="/account">
-          <UserRound />
-          <span>{me ? (me.role === 'artist' ? 'Artist' : 'Designer') : 'Account'}</span>
-        </Link>
+        {pagesBase ? (
+          <Link aria-label="Guide" href="/guide">
+            <BookOpen />
+            <span>Guide</span>
+          </Link>
+        ) : (
+          <Link aria-label="Account" href="/account">
+            <UserRound />
+            <span>{me ? (me.role === 'artist' ? 'Artist' : 'Designer') : 'Account'}</span>
+          </Link>
+        )}
         <button className="menu" aria-expanded={open} aria-label="Menu" onClick={() => set(!open)}>
           {open ? <X /> : <Menu />}
           <span>Menu</span>

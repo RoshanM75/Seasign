@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Shirt, Layers2 } from 'lucide-react'
 import { ButtonLink, Credit, Stitch, useApp, Empty } from './common'
-import { preview, type Work } from '@/lib/model'
+import { pagesBase, preview, type Work } from '@/lib/model'
 import { LibraryList } from './Library'
 
 export function ViewSwitch({ cloth, set }: { cloth: boolean; set: (cloth: boolean) => void }) {
@@ -29,7 +29,9 @@ export function Photo({
   process?: boolean
   lazy?: boolean
 }) {
-  const src = preview(work.id) + '?type=' + (process ? 'process' : 'look')
+  const type = process ? 'process' : 'look'
+  const src = pagesBase ? preview(work.id + '-' + type) : preview(work.id) + '?type=' + type
+  const small = pagesBase ? preview(work.id + '-small') : src + '&small'
   return (
     <img
       className={process ? 'process' : 'look'}
@@ -38,7 +40,7 @@ export function Photo({
       loading={lazy ? 'lazy' : 'eager'}
       fetchPriority={lazy ? 'auto' : 'high'}
       src={src}
-      srcSet={process ? undefined : src + '&small 680w, ' + src + ' 1536w'}
+      srcSet={process ? undefined : small + ' 680w, ' + src + ' 1536w'}
       sizes={lazy ? '(max-width: 700px) 100vw, 40vw' : '(max-width: 960px) 960px, 76vw'}
       alt={
         process
@@ -139,8 +141,8 @@ export function Home() {
             </p>
             <div className="row">
               <ButtonLink to="/explore">Explore textiles</ButtonLink>
-              <ButtonLink secondary to="/workspace/upload">
-                Share my artwork
+              <ButtonLink secondary to={pagesBase ? '/guide' : '/workspace/upload'}>
+                {pagesBase ? 'For artists' : 'Share my artwork'}
               </ButtonLink>
             </div>
           </div>
