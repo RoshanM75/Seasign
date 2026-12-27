@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { Site } from '@/components/Site'
 import { entries } from '@/lib/traditions'
 import { seed, studios } from '@/lib/seed'
-import type { Data } from '@/lib/model'
+import { browserPricing, type Data } from '@/lib/model'
 
 // Only the fictional catalog is publishable. Never connect this build to a local user database.
 const data: Data = {
@@ -14,14 +14,7 @@ const data: Data = {
   projects: [],
   orders: [],
   messages: [],
-  pricing: {
-    currency: 'SGD',
-    feeBps: 1000,
-    sample: 3500,
-    unit: 1800,
-    delivery: 1200,
-    payoutDays: 7,
-  },
+  pricing: browserPricing,
 }
 export const dynamicParams = false
 export function generateStaticParams() {
@@ -33,6 +26,12 @@ export function generateStaticParams() {
     ['studio'],
     ['saved'],
     ['guide'],
+    ['account'],
+    ['workspace'],
+    ['workspace', 'upload'],
+    ['orders'],
+    ['orders', 'new'],
+    ['work'],
     ...data.works.map((w) => ['work', w.id]),
     ...studios.map((s) => ['artists', s.id]),
     ...entries.map(([slug]) => ['library', slug]),

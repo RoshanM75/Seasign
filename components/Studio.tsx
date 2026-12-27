@@ -1,11 +1,13 @@
 'use client'
-import { saveLocal } from './localProjects'
 import { useRef, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Undo2, Redo2, Move, Lock, Box, ArrowRight, RotateCcw } from 'lucide-react'
 import {
+  thumbnail,
+  workHref,
+  revisionHref,
   pagesBase,
   projectHref,
   initial,
@@ -72,7 +74,7 @@ function Editor({
   const look = moving || history[cursor]
   const w = works.find((v) => v.id === look.work)!
   const can = (key: Parameters<typeof allowed>[2]) => allowed(w, look.scope, key)
-  const draftKey = 'studio:' + (project?.id || revision?.id || start.work + start.scope)
+  const draftKey = pagesBase + 'studio:' + (project?.id || revision?.id || start.work + start.scope)
   useEffect(() => {
     const raw = sessionStorage.getItem(draftKey)
     if (!project && !revision && raw && me?.role !== 'artist') {
@@ -90,21 +92,13 @@ function Editor({
   async function save(next = false) {
     setSaving(true)
     try {
-      if (pagesBase) {
-        const id = project?.id || crypto.randomUUID()
-        saveLocal({ id, look }, projects)
-        sessionStorage.removeItem(draftKey)
-        router.replace(projectHref(id))
-        notify('Saved on this browser')
-        return
-      }
-      if (!me) await post({ action: 'demo', id: 'designer' })
+      if (!me && !pagesBase) await post({ action: 'demo', id: 'designer' })
       const result = await post({ action: 'save', look, id: revision ? undefined : project?.id })
       sessionStorage.removeItem(draftKey)
-      if (revision && next) router.push('/orders/' + revision.id + '/revise?project=' + result.id)
+      if (revision && next) router.push(revisionHref(revision.id, result.id))
       else if (next) router.push('/orders/new?project=' + result.id)
-      else router.replace('/studio/' + result.id)
-      router.refresh()
+      else router.replace(projectHref(result.id))
+      if (!pagesBase) router.refresh()
       notify('Project saved')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Save failed. Please retry.')
@@ -191,15 +185,17 @@ function Editor({
           <RotateCcw />
         </button>
         <div className="flex" />
-        {pagesBase ? (
-          <>
-            <Link className="textLink" href="/saved">
-              Saved
-            </Link>
-            <button className="btn" disabled={busy} onClick={() => save()}>
-              Save project
-            </button>
-          </>
+        {locked && pagesBase ? (
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() => {
+              sessionStorage.setItem(draftKey, JSON.stringify(look))
+              send({ action: 'demo', id: 'designer' })
+            }}
+          >
+            Switch to designer
+          </button>
         ) : locked ? (
           <Link className="btn" href="/account">
             Switch to designer
@@ -208,7 +204,7 @@ function Editor({
           <>
             {!revision && (
               <button disabled={busy} onClick={() => save()}>
-                {me ? 'Save' : 'Sign in & save'}
+                {pagesBase ? 'Save project' : me ? 'Save' : 'Sign in & save'}
               </button>
             )}
             <button
@@ -271,7 +267,7 @@ function Editor({
                     aria-pressed={w.id === v.id}
                     onClick={() => changeWork(v)}
                   >
-                    <img alt="" src={preview(v.id) + '?small'} />
+                    <img alt="" src={thumbnail(v.id)} />
                     {v.title}
                   </button>
                 ))}
@@ -410,11 +406,14 @@ function Editor({
           </div>
           <div className={tab === 'Terms' ? 'selected' : ''}>
             <Terms w={w} scope={look.scope} />
-            <Link href={'/work/' + w.id} className="underline">
-              {pagesBase ? 'Compare licences' : 'Compare licences or ask the artist'}
+            <Link href={workHref(w.id)} className="underline">
+              Compare licences or ask the artist
             </Link>
             {pagesBase ? (
-              <small>Projects stay in this browser. No licence is issued.</small>
+              <small>
+                Requests use the demo designer. All licences and payments are simulated in this
+                browser.
+              </small>
             ) : (
               !me && <small>Save or request to continue as the local demo designer.</small>
             )}

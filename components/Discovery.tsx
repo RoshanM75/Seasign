@@ -4,6 +4,9 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowUpRight, SlidersHorizontal, Search, ZoomIn, Dices, Lock } from 'lucide-react'
 import {
+  thumbnail,
+  workHref,
+  artistHref,
   pagesBase,
   defaultDetail,
   initial,
@@ -26,9 +29,9 @@ export function Cards({ works, cloth = true }: { works: Work[]; cloth?: boolean 
         const price = w[initial(w).scope].price
         return (
           <article key={w.id} className="card">
-            <Link className="tile" href={'/work/' + w.id} aria-label={w.title}>
+            <Link className="tile" href={workHref(w.id)} aria-label={w.title}>
               {cloth || !editable(w) ? (
-                <img src={preview(w.id) + '?small'} alt={w.title} loading="lazy" />
+                <img src={thumbnail(w.id)} alt={w.title} loading="lazy" />
               ) : w.study && w.series !== 'check' ? (
                 <Photo work={w} />
               ) : (
@@ -71,6 +74,9 @@ function values(w: Work) {
       : ['View only'],
   }
 }
+function pickTextile(works: Work[]) {
+  return works[Math.floor(Math.random() * works.length)]
+}
 export function Explore() {
   const { works } = useApp()
   const all = works.filter((w) => w.listed)
@@ -103,17 +109,17 @@ export function Explore() {
       keys.every((k) => !params.get(k) || v[k].includes(params.get(k)!))
     )
   })
+  function surprise() {
+    const pick = pickTextile(found)
+    if (pick) router.push(workHref(pick.id))
+  }
   const active = [...keys, 'q'].filter((k) => params.get(k))
   return (
     <div className="page">
       <p className="eyebrow">The collection · Demo & artist studies</p>
       <div className="between">
         <h1>Explore textiles</h1>
-        <button
-          className="pull"
-          disabled={!found.length}
-          onClick={() => router.push('/work/' + found[Math.floor(Math.random() * found.length)].id)}
-        >
+        <button className="pull" disabled={!found.length} onClick={surprise}>
           <Dices /> Surprise me
         </button>
       </div>
@@ -180,12 +186,6 @@ export function Explore() {
 }
 function Inquiry({ artist, w }: { artist: Artist; w?: Work }) {
   const { me, send, pending } = useApp()
-  if (pagesBase)
-    return (
-      <Link className="textLink" href="/guide">
-        How commissions work <ArrowUpRight />
-      </Link>
-    )
   return (
     <details className="ask">
       <summary>Ask the artist</summary>
@@ -210,7 +210,7 @@ function Inquiry({ artist, w }: { artist: Artist; w?: Work }) {
             <textarea name="message" required maxLength={1500} />
           </label>
           <button className="btn" disabled={pending}>
-            Send request
+            {pagesBase ? 'Send test request' : 'Send request'}
           </button>
         </form>
       ) : (
@@ -281,7 +281,7 @@ export function Artwork({ w }: { w: Work }) {
           </p>
           <h1>{w.title}</h1>
           <div className="row">
-            <Link className="textLink" href={'/artists/' + w.maker.id}>
+            <Link className="textLink" href={artistHref(w.maker.id)}>
               {w.maker.name} <ArrowUpRight />
             </Link>
             <Copy value={w.credit} />
@@ -302,7 +302,7 @@ export function Artwork({ w }: { w: Work }) {
             alt={w.motif + ' close-up'}
             width="160"
             height="160"
-            src={preview(w.id) + '?small'}
+            src={thumbnail(w.id)}
             style={{ objectFit: 'cover', objectPosition: point, transformOrigin: point }}
           />
         </div>
@@ -372,24 +372,26 @@ export function Artists({ slug }: { slug?: string }) {
       <p className="eyebrow">Meet the makers</p>
       <h1>Artists</h1>
       <div className="cards">
-        {artists.map((a) => {
-          const work = by(a.id)[0]
-          return (
-            <Link key={a.id} href={'/artists/' + a.id}>
-              {work?.study ? (
-                <Photo work={work} process />
-              ) : (
-                work && <img src={preview(work.id)} alt={work.title} />
-              )}
-              <h3>
-                {a.name} <ArrowUpRight />
-              </h3>
-              <p>
-                {a.location} · {a.demo ? 'Fictional account' : 'Artist'}
-              </p>
-            </Link>
-          )
-        })}
+        {artists
+          .filter((a) => !pagesBase || by(a.id).length)
+          .map((a) => {
+            const work = by(a.id)[0]
+            return (
+              <Link key={a.id} href={artistHref(a.id)}>
+                {work?.study ? (
+                  <Photo work={work} process />
+                ) : (
+                  work && <img src={preview(work.id)} alt={work.title} />
+                )}
+                <h3>
+                  {a.name} <ArrowUpRight />
+                </h3>
+                <p>
+                  {a.location} · {a.demo ? 'Fictional account' : 'Artist'}
+                </p>
+              </Link>
+            )
+          })}
       </div>
     </section>
   )

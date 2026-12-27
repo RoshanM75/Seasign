@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
+  orderHref,
+  pagesBase,
   type Project,
   type Commission,
   type Look,
@@ -100,7 +102,7 @@ export function RequestForm({ project, revision }: { project: Project; revision?
                 revision: prev?.number,
                 brief: b,
               },
-              (r) => '/orders/' + r.id,
+              (r) => orderHref(r.id),
             )
           }}
         >
@@ -251,7 +253,7 @@ export function OrderList() {
       {orders.length ? (
         <div className="indexList">
           {orders.map((c) => (
-            <Link key={c.id} href={'/orders/' + c.id}>
+            <Link key={c.id} href={orderHref(c.id)}>
               <span>
                 {works.find((w) => w.id === c.work)?.title} · {c.revisions.at(-1)!.look.garment}
               </span>
@@ -325,7 +327,18 @@ function Order({ c, w }: { c: Commission; w: Work }) {
       <p className="eyebrow">
         Test order #{c.id.slice(0, 6)} · {buyer ? 'Designer' : 'Artist'}
       </p>
-      <h1>{status(c)}</h1>
+      <div className="between">
+        <h1>{status(c)}</h1>
+        {pagesBase && (
+          <button
+            className="btn secondary"
+            disabled={pending}
+            onClick={() => send({ action: 'demo', id: buyer ? c.artist : c.buyer })}
+          >
+            {buyer ? 'Switch to artist' : 'Switch to designer'}
+          </button>
+        )}
+      </div>
       <div className="detail">
         <div>
           <Proof w={w} l={r.look} />
@@ -441,7 +454,7 @@ function Order({ c, w }: { c: Commission; w: Work }) {
                         >
                           Replay test event
                         </button>
-                        {w[r.look.scope].allow.includes('download') && (
+                        {!pagesBase && w[r.look.scope].allow.includes('download') && (
                           <button onClick={() => act('ticket')}>Download licensed print</button>
                         )}
                       </>

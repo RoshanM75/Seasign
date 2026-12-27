@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Shirt, Layers2 } from 'lucide-react'
 import { ButtonLink, Credit, Stitch, useApp, Empty } from './common'
-import { pagesBase, preview, type Work } from '@/lib/model'
+import { thumbnail, artistHref, pagesBase, preview, type Work } from '@/lib/model'
 import { LibraryList } from './Library'
 
 export function ViewSwitch({ cloth, set }: { cloth: boolean; set: (cloth: boolean) => void }) {
@@ -30,8 +30,8 @@ export function Photo({
   lazy?: boolean
 }) {
   const type = process ? 'process' : 'look'
-  const src = pagesBase ? preview(work.id + '-' + type) : preview(work.id) + '?type=' + type
-  const small = pagesBase ? preview(work.id + '-small') : src + '&small'
+  const src = pagesBase ? preview(work.series + '-' + type) : preview(work.id) + '?type=' + type
+  const small = pagesBase ? preview(work.series + '-small') : src + '&small'
   return (
     <img
       className={process ? 'process' : 'look'}
@@ -141,10 +141,15 @@ export function Home() {
             </p>
             <div className="row">
               <ButtonLink to="/explore">Explore textiles</ButtonLink>
-              <ButtonLink secondary to={pagesBase ? '/guide' : '/workspace/upload'}>
-                {pagesBase ? 'For artists' : 'Share my artwork'}
+              <ButtonLink secondary to="/workspace/upload">
+                Share my artwork
               </ButtonLink>
             </div>
+            {pagesBase && (
+              <Link className="textLink" href="/guide">
+                Try a demo order <ArrowUpRight />
+              </Link>
+            )}
           </div>
           <Seam work={w} />
         </div>
@@ -163,7 +168,7 @@ export function Home() {
                 aria-pressed={v.id === w.id}
                 onClick={() => set(i)}
               >
-                <img alt="" src={preview(v.id) + '?small'} />
+                <img alt="" src={thumbnail(v.id)} />
               </button>
             ))}
           </div>
@@ -178,7 +183,7 @@ export function Home() {
           <p className="eyebrow">In the studio · {w.origin}</p>
           <h2>{w.title}</h2>
           <p>{w.story}</p>
-          <Link className="textLink" href={'/artists/' + w.maker.id}>
+          <Link className="textLink" href={artistHref(w.maker.id)}>
             Visit {w.maker.name} <ArrowUpRight />
           </Link>
           <small>Fictional studio · Original demo study and illustrative imagery</small>

@@ -1,6 +1,7 @@
 'use client'
 import { pagesBase, type Data } from '@/lib/model'
-import { useLocalProjects } from './localProjects'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Shell, Empty, Terms, ButtonLink } from './common'
 import { Home } from './Home'
 import { Explore, Artwork, Artists } from './Discovery'
@@ -10,46 +11,91 @@ import { Orders, Proof } from './Orders'
 import { Account, Saved, Workspace } from './Accounts'
 import { Upload } from './Upload'
 
-function Exhibition({ data, children }: { data: Data; children: React.ReactNode }) {
-  const projects = useLocalProjects(data.works)
-  return <Shell data={{ ...data, projects }}>{children}</Shell>
-}
-
+type Props = { path: string[]; data: Data }
 function Guide() {
   return (
     <section className="page narrow">
-      <p className="eyebrow">SEASIGN · Interactive preview</p>
-      <h1>From artist to designer</h1>
+      <p className="eyebrow">SEASIGN · Interactive demo</p>
+      <h1>From swatch to sample</h1>
       <p>
-        Explore four original studies by fictional studios. Save swatches and try the permitted
-        edits in Studio. Your projects stay in this browser.
+        This demo runs in your browser. Use fictional details and test images. Your changes stay on
+        this device. All payments and orders are simulated.
       </p>
-      <h3>For artists</h3>
+      <h3>Try a commission</h3>
       <p>
-        In the full app you can upload a scan privately, add its story and preferred credit, then
-        set the price and allowed uses before publishing a watermarked preview.
+        Adjust a scarf in Studio, choose Request and describe the project. Submit the brief and
+        switch to the artist on the order page. You can ask for changes or approve the request.
       </p>
-      <h3>For designers</h3>
       <p>
-        Send an exact look to the maker for review. A licence covers the agreed design, territory
-        and quantity. Production requires both parties to approve the same sample.
+        Switch back to the designer to try checkout and order a sample. Approve the same sample in
+        both roles before starting production.
       </p>
-      <aside className="paper">
-        <strong>Try the complete commission locally</strong>
-        <p>
-          This static edition has no accounts, uploads or checkout. The full app includes a test
-          order for 24 scarves with simulated payments and payouts.
-        </p>
-        <a className="textLink" href="https://github.com/RoshanM75/Seasign#run-locally">
-          Setup and walkthrough ↗
-        </a>
-      </aside>
       <ButtonLink to="/studio">Try in Studio</ButtonLink>
+      <h3>Try publishing</h3>
+      <p>
+        Choose a studio or create a demo profile. Make a watermarked preview, add a credit and set
+        licence terms. Find your work in Explore.
+      </p>
+      <ButtonLink secondary to="/workspace/upload">
+        Share my artwork
+      </ButtonLink>
     </section>
   )
 }
 
-export function Site({ path, data }: { path: string[]; data: Data }) {
+function BrowserRoute({ data, path }: Props) {
+  const params = useSearchParams()
+  const page = path[0]
+  const id = params.get(page === 'orders' ? 'order' : page === 'artists' ? 'artist' : 'item')
+  return (
+    <Views data={data} path={id ? [page, id, ...(params.has('revise') ? ['revise'] : [])] : path} />
+  )
+}
+
+function BrowserSite({ data, path }: Props) {
+  const [local, setLocal] = useState<Data>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    let unsubscribe: (() => void) | undefined
+    import('@/lib/browser')
+      .then(async (db) => {
+        await db.init()
+        if (active) unsubscribe = db.subscribe(setLocal)
+      })
+      .catch((error) => {
+        console.error(error)
+        if (active) setFailed(true)
+      })
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
+  }, [])
+  if (failed)
+    return (
+      <Empty title="Couldn’t load the interactive demo">
+        <p>Check your connection and allow storage for this site. Reload to try again.</p>
+        <button className="btn" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </Empty>
+    )
+  if (!local && path.length)
+    return (
+      <p className="page" role="status">
+        Loading SEASIGN…
+      </p>
+    )
+  if (path.length === 1 && ['work', 'artists', 'orders'].includes(path[0]))
+    return <BrowserRoute data={local || data} path={path} />
+  return <Views data={local || data} path={path} />
+}
+
+export function Site(props: Props) {
+  return pagesBase ? <BrowserSite {...props} /> : <Views {...props} />
+}
+function Views({ path, data }: Props) {
   const [page, id, step] = path
   function current() {
     switch (page) {
@@ -90,7 +136,9 @@ export function Site({ path, data }: { path: string[]; data: Data }) {
     }
     return <Empty />
   }
-  if (pagesBase)
-    return <Exhibition data={data}>{page === 'guide' ? <Guide /> : current()}</Exhibition>
-  return <Shell data={data}>{current()}</Shell>
+  return (
+    <Shell key={data.me?.id || 'guest'} data={data}>
+      {pagesBase && page === 'guide' ? <Guide /> : current()}
+    </Shell>
+  )
 }

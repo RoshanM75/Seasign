@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
 import {
+  workHref,
+  pagesBase,
   defaultDetail,
   emptyRegion,
   description,
@@ -48,7 +50,9 @@ export function Upload() {
   const version = useSearchParams().get('edit')
   if (me?.role !== 'artist') return <SignIn artist />
   const w = works.find((v) => v.id === version && v.maker.id === me.id)
-  return <Wizard key={version} old={w} storage={'draft:' + me.id + ':' + (w?.id || 'new')} />
+  return (
+    <Wizard key={version} old={w} storage={pagesBase + 'draft:' + me.id + ':' + (w?.id || 'new')} />
+  )
 }
 function Wizard({ old, storage }: { old?: Work; storage: string }) {
   const { me, pricing } = useApp()
@@ -102,8 +106,22 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
   function terms(s: Audience, patch: Partial<Terms>) {
     update({ info: { ...info, [s]: { ...info[s], ...patch } } })
   }
-  function upload() {
+  async function upload() {
     if (!file) return
+    if (pagesBase) {
+      wait(true)
+      try {
+        const { browserPreview } = await import('@/lib/browserPreview')
+        const data = await browserPreview(file, edits)
+        const { id } = await post({ action: 'localPreview', data, edits })
+        update({ asset: id })
+      } catch (error) {
+        report(error instanceof Error ? error.message : 'Could not create this preview.')
+      } finally {
+        wait(false)
+      }
+      return
+    }
     const form = new FormData()
     form.set('file', file)
     form.set('edits', JSON.stringify(edits))
@@ -129,7 +147,7 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
   }
   async function submit() {
     if (stage === 0 && !asset && !old) {
-      report('Create the private preview first.')
+      report('Create a preview first.')
       return
     }
     if (
@@ -155,8 +173,8 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
     try {
       const result = await post({ action: 'publish', id: old?.id, asset, info, confirmed: true })
       sessionStorage.removeItem(storage)
-      router.push('/work/' + result.id)
-      router.refresh()
+      router.push(workHref(result.id))
+      if (!pagesBase) router.refresh()
     } catch (e) {
       report(e instanceof Error ? e.message : 'Please retry.')
       wait(false)
@@ -177,6 +195,12 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
           {stage === 0 && (
             <>
               <Guidance upload />
+              {pagesBase && (
+                <p>
+                  Use a test image. Your file stays on this device. This demo saves a watermarked
+                  preview in your browser and displays it only here.
+                </p>
+              )}
               <label>
                 JPEG, PNG or WebP · Up to 12 MB
                 <input
@@ -251,7 +275,11 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
                     </div>
                   )}
                   <button type="button" className="btn secondary" onClick={upload}>
-                    {error ? 'Retry upload' : 'Create private preview'}
+                    {error
+                      ? 'Retry upload'
+                      : pagesBase
+                        ? 'Create local preview'
+                        : 'Create private preview'}
                   </button>
                   {progress !== undefined && (
                     <progress aria-label="Upload progress" value={progress} />
@@ -268,7 +296,11 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
                 {src && (
                   <div>
                     Preview
-                    <img key={src} alt="Private preview" src={preview(src)} />
+                    <img
+                      key={src}
+                      alt={pagesBase ? 'Local preview' : 'Private preview'}
+                      src={preview(src)}
+                    />
                   </div>
                 )}
               </div>
@@ -406,6 +438,7 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
                   </label>
                   <div className="pair">
                     {rightKeys
+                      .filter((k) => !pagesBase || !['share', 'export', 'download'].includes(k))
                       .filter((k) => s === 'commercial' || k !== 'commercial')
                       .map((k) => (
                         <label key={k} className="check">
@@ -452,8 +485,10 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
                 onScope={setScope}
               />
               <label className="check">
-                <input type="checkbox" required />I hold the rights and approve public display of
-                this preview and profile. There are no unresolved cultural restrictions.
+                <input type="checkbox" required />
+                {pagesBase
+                  ? 'I have permission to use this image in the local demo.'
+                  : 'I hold the rights and approve public display of this preview and profile. There are no unresolved cultural restrictions.'}
               </label>
             </>
           )}
@@ -465,7 +500,11 @@ function Wizard({ old, storage }: { old?: Work; storage: string }) {
               </button>
             )}
             <button className="btn" disabled={stage === 0 && (!src || (!!file && !asset))}>
-              {stage === 3 ? 'Publish artwork' : 'Continue'}
+              {stage === 3
+                ? pagesBase
+                  ? 'Publish on this device'
+                  : 'Publish artwork'
+                : 'Continue'}
             </button>
           </div>
           <small>

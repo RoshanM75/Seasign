@@ -6,7 +6,15 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const out = resolve('pages-site/out')
-for (const file of ['.nojekyll', 'index.html', 'media/tide.webp', 'studio/index.html']) {
+for (const file of [
+  '.nojekyll',
+  'index.html',
+  'media/tide.webp',
+  'studio/index.html',
+  'orders/new/index.html',
+  'sql-wasm-browser.wasm',
+  'schema.txt',
+]) {
   if (!statSync(join(out, file)).isFile()) throw Error('Missing export file ' + file)
 }
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
@@ -47,7 +55,7 @@ try {
       'Build SEASIGN Pages from ' + source,
     )
     git('push', 'origin', commit + ':' + branch)
-    console.log('Uploaded static site to pages at ' + commit)
+    console.log('Uploaded interactive demo to pages at ' + commit)
   }
 } finally {
   rmSync(temp, { recursive: true, force: true })

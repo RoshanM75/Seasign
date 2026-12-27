@@ -391,6 +391,11 @@ main {
   pointer-events: auto;
   width: fit-content;
 }
+.intro > .textLink {
+  pointer-events: auto;
+  margin-top: 10px;
+  font-size: 0.95rem;
+}
 .intro .btn {
   font-size: clamp(16px, 1.17vw, 21px);
   min-height: 55px;

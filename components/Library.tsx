@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { useApp, Empty } from './common'
-import { preview } from '@/lib/model'
+import { thumbnail, workHref } from '@/lib/model'
 
 import { entries } from '@/lib/traditions'
 
@@ -93,8 +93,8 @@ export function Library({ slug }: { slug?: string }) {
               (w) => w.listed && match([w.motif, w.title, w.detail?.local, w.origin].join(' ')),
             )
             .map((w) => (
-              <Link key={w.id} href={'/work/' + w.id + '#motif'}>
-                <img width="55" height="55" alt="" loading="lazy" src={preview(w.id) + '?small'} />
+              <Link key={w.id} href={workHref(w.id) + '#motif'}>
+                <img width="55" height="55" alt="" loading="lazy" src={thumbnail(w.id)} />
                 <span>{w.motif}</span>
                 <small>
                   {w.study ? 'Demo motif' : 'Artist label'} · {w.title}

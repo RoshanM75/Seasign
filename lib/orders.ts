@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { check, getWork, pricing, uid, run, row, json, orderFor } from './db'
+import { check, uid, json, type Store } from './store'
 import {
   lookSchema,
   briefSchema,
@@ -57,7 +57,8 @@ export const orderAction = z.discriminatedUnion('action', [
 ])
 const now = () => new Date().toISOString()
 type Action = z.infer<typeof orderAction>
-function submit(a: Extract<Action, { action: 'submit' }>, user: User) {
+function submit(a: Extract<Action, { action: 'submit' }>, user: User, store: Store) {
+  const { row, run, getWork, orderFor, pricing } = store
   check(user.role === 'designer')
   const project = row('SELECT * FROM projects WHERE id=? AND buyer=?', a.project, user.id)
   check(project, 'Save your own design first.')
@@ -125,9 +126,10 @@ function submit(a: Extract<Action, { action: 'submit' }>, user: User) {
   return { id: c.id }
 }
 // Called inside one immediate transaction. All charges and fulfilment events are local simulations.
-export function orderActionFor(input: unknown, user: User) {
+export function orderActionFor(input: unknown, user: User, store: Store) {
+  const { row, run, getWork, orderFor } = store
   const a = orderAction.parse(input)
-  if (a.action === 'submit') return submit(a, user)
+  if (a.action === 'submit') return submit(a, user, store)
   const { id, revision } = z.object({ id: text, revision: z.int() }).parse(input)
   const c = orderFor(id, user)
   const buyer = c.buyer === user.id && user.role === 'designer'

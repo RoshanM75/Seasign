@@ -2,7 +2,16 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { projectHref, feeFor, money, preview, type Work } from '@/lib/model'
+import {
+  thumbnail,
+  orderHref,
+  pagesBase,
+  projectHref,
+  feeFor,
+  money,
+  preview,
+  type Work,
+} from '@/lib/model'
 import { ButtonLink, Copy, Credit, SignIn, useApp } from './common'
 import { Cards } from './Discovery'
 import { OrderList } from './Orders'
@@ -42,7 +51,7 @@ export function Guidance({ upload = false }: { upload?: boolean }) {
           ))}
         </select>
       </label>
-      <p>{upload ? guide[lang][2] : guide[lang][0] + '. ' + guide[lang][1]}</p>
+      <p>{upload ? guide[lang][2] : guide[lang][0] + (pagesBase ? '' : '. ' + guide[lang][1])}</p>
     </div>
   )
 }
@@ -112,8 +121,9 @@ export function Account() {
           )}
           <h3>{me ? 'Switch test account' : 'Choose a test account'}</h3>
           <p>
-            These shared accounts are for fictional examples. Use an individual login for private
-            artwork.
+            {pagesBase
+              ? 'Switch profiles to try both sides of a test order. All profiles, messages and projects stay in this browser.'
+              : 'These shared accounts are for fictional examples. Use an individual login for private artwork.'}
           </p>
           <div className="row">
             {options
@@ -134,33 +144,54 @@ export function Account() {
                 </button>
               ))}
           </div>
-          <details>
-            <summary>Artist sign-in</summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                send(
-                  { action: 'login', ...Object.fromEntries(new FormData(e.currentTarget)) },
-                  '/workspace',
-                )
-              }}
-            >
-              <label>
-                Artist ID
-                <input required name="id" autoComplete="username" />
-              </label>
-              <label>
-                Password
-                <input required type="password" name="password" autoComplete="current-password" />
-              </label>
-              <button className="btn" disabled={pending}>
-                Sign in
-              </button>
-            </form>
-          </details>
+          {!pagesBase && (
+            <details>
+              <summary>Artist sign-in</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  send(
+                    { action: 'login', ...Object.fromEntries(new FormData(e.currentTarget)) },
+                    '/workspace',
+                  )
+                }}
+              >
+                <label>
+                  Artist ID
+                  <input required name="id" autoComplete="username" />
+                </label>
+                <label>
+                  Password
+                  <input required type="password" name="password" autoComplete="current-password" />
+                </label>
+                <button className="btn" disabled={pending}>
+                  Sign in
+                </button>
+              </form>
+            </details>
+          )}
           <Link className="textLink" href="/account?register=1">
             Register artist →
           </Link>
+          {pagesBase && (
+            <details>
+              <summary>Reset browser demo</summary>
+              <p>
+                Remove test profiles, previews, swatches, projects, messages and orders saved by
+                this demo in this browser. Restore the original four studies.
+              </p>
+              <button
+                className="btn secondary"
+                disabled={pending}
+                onClick={() => {
+                  if (window.confirm('Erase this browser’s SEASIGN demo data and start over?'))
+                    send({ action: 'reset' }, '/')
+                }}
+              >
+                Erase demo data
+              </button>
+            </details>
+          )}
         </>
       )}
       {register && (
@@ -174,6 +205,9 @@ export function Account() {
           }}
         >
           <Guidance />
+          {pagesBase && (
+            <p>Use fictional details. Anyone using this browser can open this demo profile.</p>
+          )}
           <label>
             Public artist or studio name
             <input required name="name" maxLength={120} />
@@ -186,19 +220,21 @@ export function Account() {
             About your practice
             <textarea required name="bio" maxLength={1500} />
           </label>
-          <label>
-            Password · 8 or more characters
-            <input
-              type="password"
-              name="password"
-              minLength={8}
-              maxLength={128}
-              autoComplete="new-password"
-              required
-            />
-          </label>
+          {!pagesBase && (
+            <label>
+              Password · 8 or more characters
+              <input
+                type="password"
+                name="password"
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+          )}
           <button className="btn" disabled={pending}>
-            Create local account
+            {pagesBase ? 'Create demo artist' : 'Create local account'}
           </button>
         </form>
       )}
@@ -331,7 +367,7 @@ export function Workspace() {
             l = c.licence!
           return (
             <div className="ledger" key={c.id}>
-              <Link className="textLink" href={'/orders/' + c.id}>
+              <Link className="textLink" href={orderHref(c.id)}>
                 {works.find((w) => w.id === c.work)?.title} · #{l.receipt.slice(0, 8)} →
               </Link>
               <p>
@@ -358,10 +394,10 @@ export function Workspace() {
       <div className="cards">
         {portfolio.map((w) => (
           <div key={w.id}>
-            <img className="tile" alt={w.title} loading="lazy" src={preview(w.id) + '?small'} />
+            <img className="tile" alt={w.title} loading="lazy" src={thumbnail(w.id)} />
             <h3>{w.title}</h3>
             <small>
-              Version {w.version} · {w.listed ? 'Published' : 'Private'}
+              Version {w.version} · {w.listed ? 'Published' : pagesBase ? 'Unlisted' : 'Private'}
             </small>
             <div className="row">
               <Link className="underline" href={'/workspace/upload?edit=' + w.id}>
@@ -371,7 +407,7 @@ export function Workspace() {
                 <button onClick={() => send({ action: 'unpublish', id: w.id })}>Unpublish</button>
               )}
             </div>
-            {!w.study && (
+            {!pagesBase && !w.study && (
               <a className="underline" href={preview(w.id) + '?type=original'}>
                 Get private original
               </a>

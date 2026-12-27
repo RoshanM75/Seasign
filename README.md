@@ -4,24 +4,35 @@ A local textile licensing and commissioning demo built with Next.js, React, Type
 
 ![SEASIGN cover with the Tide Study 03 worn and cloth views](docs/screenshots/cover.jpg)
 
-[Phone](docs/screenshots/phone.jpg) · [Tablet](docs/screenshots/tablet.jpg) · [Explore](docs/screenshots/collection.jpg) · [Studio](docs/screenshots/studio.jpg) · [3D inspection](docs/screenshots/drape.jpg)
+[Phone](docs/screenshots/phone.jpg) · [Tablet](docs/screenshots/tablet.jpg) · [Explore](docs/screenshots/collection.jpg) · [Studio](docs/screenshots/studio.jpg) · [3D inspection](docs/screenshots/drape.jpg) · [Artist order review](docs/screenshots/order.jpg)
 
 ## Publish on GitHub Pages
 
-The `main` branch holds the full application. The `pages` branch holds the ready-to-serve static preview, including `.nojekyll` for Next.js files.
+[Open SEASIGN](https://roshanm75.github.io/Seasign/) · [Try a demo order](https://roshanm75.github.io/Seasign/guide/) · [Share test artwork](https://roshanm75.github.io/Seasign/workspace/upload/)
+
+The `main` branch holds the source. The `pages` branch holds the interactive browser demo and includes `.nojekyll` so GitHub serves the Next.js files. If you see the README or an older preview, check the publishing source.
 
 1. Open [Settings → Pages](https://github.com/RoshanM75/Seasign/settings/pages).
 2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 3. Select **pages** and **/ (root)**, then **Save**.
 4. When GitHub finishes deploying, use **Visit site**. The default project address is [roshanm75.github.io/Seasign/](https://roshanm75.github.io/Seasign/).
 
-The Pages edition includes the interactive cover, collection, artist portfolios, textile library and Studio. Bookmarks and projects stay in the current browser. It exports the fictional seed collection only. Accounts, uploads, sharing, payments and order review require the full server below. No private database or uploaded file is included in the site build.
+### Try both sides on GitHub Pages
+
+1. In **Studio**, resize the Tide Study 03 scarf. Choose **Request**, enter the intended use and submit for approval. This opens the demo designer profile.
+2. Use **Switch to artist** on the order. Review the design, request changes or approve it. **Switch to designer** to accept the terms, simulate payment and order a sample.
+3. Approve the same sample in both roles before placing a test run. Check **Account → Artist workspace** as the artist to see the test earnings.
+4. Try **Share my artwork** with an example image. Choose **Use Studio 03** or register a demo artist. Create a preview, add a story, set permissions and publish the result to Explore on this device.
+
+GitHub Pages serves files. JavaScript and SQLite via WebAssembly run the demo in your browser. Profiles, saved work, watermarked previews, messages and orders persist in IndexedDB for that browser. Tabs have separate active profiles. Reload to see changes from another tab. **Account → Reset browser demo** restores the four fictional studies. Existing browser bookmarks and compatible saved projects from the earlier Pages preview are imported on first use.
+
+Use fictional details and disposable images only. Anyone using the same browser can switch profiles. There is no connection to another visitor or a real payment, licence, payout or shipment. The original image stays on the device and only a resized watermarked preview enters the demo database. The export contains no local database or user uploads. For password sign-in, revocable links, private originals, authorised downloads and sessions shared across browsers, run the Node application below.
 
 ### Update the Pages branch
 
-After committing source changes and pushing to `main`, run `npm ci` and `npm run publish:pages` with Node.js 24, Chromium and Git push access to `origin`. The command builds the static site, tests it at the repository subpath, and pushes the output to `pages` without switching branches or force-pushing. Subsequent updates to the selected Pages branch trigger GitHub’s deployment. Pushing source changes alone does not refresh the static site.
+After committing source changes and pushing to `main`, run `npm ci` and `npm run publish:pages` with Node.js 24, Chromium and Git push access to `origin`. The command builds the static site, tests it at the repository subpath, and pushes the tested files to `pages` without switching branches or force-pushing. Subsequent updates to the selected Pages branch trigger GitHub’s deployment. Pushing source changes alone does not refresh the static site.
 
-To build and verify without pushing, run `npm run build:pages` followed by `npm run test:pages`. The export is in `pages-site/out/`. Its base path is configured in `pages-site/next.config.ts` for this repository name.
+To build and verify without pushing, run `npm run build:pages` followed by `npm run test:pages`. The Pages browser test checks every exported route, the order and payment flows, sample approvals, earnings, local publishing and reset. It rejects API calls, missing assets and requests to outside hosts. The export is in `pages-site/out/`. Its base path is configured in `pages-site/next.config.ts` for this repository name.
 
 ## Run locally
 
@@ -45,7 +56,7 @@ The demo script explicitly enables the simulator on loopback. Plain `npm start` 
 
 **Reset** the default demo by stopping the server and running `npm run reset`. This deletes local demo accounts, files, projects and orders in `.data/demo` and reseeds that directory. Clear the site's browser storage separately to remove local favourites and in-tab drafts. The reset command refuses custom storage paths.
 
-## Walk through a commission
+## Walk through a commission on the Node server
 
 1. Pull the cover seam or focus it and use arrow keys, Home or End. Select **Tide Study 03**, read the commercial terms and choose **Try in Studio**. Drag the print, change scale and check the locked colour control. Use **Sign in & save**. Reload the project or reopen it in **Saved**.
 2. Choose **Request**. Enter an intended use, choose digital print and keep one garment sample plus 24 units. Submit. In a second browser profile, choose **Account → Studio 03**. Open the order, add feedback and select **Request changes**.
@@ -70,11 +81,11 @@ The browser tests need Chromium. They check `CHROMIUM_PATH`, then `/usr/bin/chro
 
 ## Where the rules live
 
-- `lib/model.ts` defines shared constraints, rights and saved looks. `lib/actions.ts` checks the authenticated role and ownership, validates new versions and controls public sharing.
-- `lib/migrations/001.sql`, `lib/db.ts` and `lib/seed.ts` set up SQLite and seed data. The single-process demo uses local disk. `lib/orders.ts` stores revision snapshots and quotes. SQLite transactions and uniqueness constraints protect receipts, payment event IDs and earnings.
+- `lib/model.ts` defines shared constraints, rights and saved looks. `lib/actions.ts` handles server sign-in. `lib/commands.ts` checks role and ownership, validates new versions and controls public sharing.
+- `lib/store.ts`, `lib/migrations/001.sql` and `lib/seed.ts` define the shared SQLite store. `lib/db.ts` connects Node to it and `lib/browser.ts` connects the Pages edition to a separate browser database. The single-process demo uses local disk. `lib/orders.ts` stores revision snapshots and quotes. SQLite transactions and uniqueness constraints protect receipts, payment event IDs and earnings.
 - `lib/media.ts` stores original bytes and the edited print privately. Public images of works are watermarked derivatives. The illustrative fashion and process images are separate demo assets. Only the owner can retrieve an uploaded original. A paid licence with download permission can issue a buyer-bound, one-use link lasting at most 60 seconds for the edited print. Watermarks cannot prevent screenshots.
-- `app/[[...path]]/page.tsx` loads the current user's data. `components/Site.tsx` routes the public and account views. Mutations use `/api` and files use `/media/[id]`. No artwork goes to an AI service.
-- Guest favourites use local storage. Studio drafts for guests and upload steps use session storage. Signed-in projects, decisions, samples and earnings persist on the server. Re-select the source file for further pixel edits after a reload.
+- `app/[[...path]]/page.tsx` loads the current user's data. `components/Site.tsx` routes the public and account views. In the Node application, mutations use `/api` and files use `/media/[id]`. No artwork goes to an AI service.
+- In the Node application, guest favourites use local storage. Studio drafts for guests and upload steps use session storage. Signed-in projects, decisions, samples and earnings persist on the server. Re-select the source file for further pixel edits after a reload.
 
 ### Simulator settings
 

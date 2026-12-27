@@ -212,8 +212,27 @@ export const money = (cents: number, currency = 'SGD') =>
   })
 export const feeFor = (price: number, bps: number) => Math.round((price * bps) / 10000)
 export const pagesBase = process.env.NEXT_PUBLIC_PAGES_BASE || ''
+export const browserPricing: Pricing = {
+  currency: 'SGD',
+  feeBps: 1000,
+  sample: 3500,
+  unit: 1800,
+  delivery: 1200,
+  payoutDays: 7,
+}
+export const localPreviews = new Map<string, string>()
 export const preview = (id: string) =>
-  pagesBase ? pagesBase + '/media/' + id + '.webp' : '/media/' + id
+  pagesBase ? localPreviews.get(id) || pagesBase + '/media/' + id + '.webp' : '/media/' + id
+export const thumbnail = (id: string) => (pagesBase ? preview(id) : preview(id) + '?small')
+// The seed routes are exported as HTML. Browser-created IDs use the same
+// fixed entry points on initial navigation and after a hard reload.
+export const workHref = (id: string) =>
+  pagesBase && z.uuid().safeParse(id).success ? '/work?item=' + id : '/work/' + id
+export const artistHref = (id: string) =>
+  pagesBase && z.uuid().safeParse(id).success ? '/artists?artist=' + id : '/artists/' + id
+export const orderHref = (id: string) => (pagesBase ? '/orders?order=' + id : '/orders/' + id)
+export const revisionHref = (id: string, project: string) =>
+  (pagesBase ? orderHref(id) + '&revise=1&' : orderHref(id) + '/revise?') + 'project=' + project
 export const projectHref = (id: string) =>
   pagesBase ? '/studio?project=' + encodeURIComponent(id) : '/studio/' + id
 export function credit(w: Work) {

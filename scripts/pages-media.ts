@@ -10,6 +10,10 @@ async function render() {
   const media = join(out, 'media')
   await mkdir(media, { recursive: true })
   await writeFile(join(out, '.nojekyll'), '')
+  const wasm = 'sql-wasm-browser.wasm'
+  await copyFile(join('node_modules/sql.js/dist', wasm), join(out, wasm))
+  await copyFile('node_modules/sql.js/LICENSE', join(out, 'sql-js-LICENSE.txt'))
+  await copyFile('lib/migrations/001.sql', join(out, 'schema.txt'))
   for (const work of seed('SGD')) {
     const src = join('demo-assets', work.id)
     const dest = join(media, work.id)

@@ -7,16 +7,17 @@ import {
   Check,
   Copy as CopyIcon,
   Menu,
-  BookOpen,
   UserRound,
   X,
   ArrowUpRight,
 } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import {
+  thumbnail,
+  workHref,
+  artistHref,
   pagesBase,
   money,
-  preview,
   allowed,
   feeFor,
   type Data,
@@ -26,6 +27,7 @@ import {
 
 type Result = { id: string; key?: string; url?: string; replayed?: boolean }
 export async function post(payload: object): Promise<Result> {
+  if (pagesBase) return (await import('@/lib/browser')).postLocal(payload)
   const res = await fetch('/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Seasign': '1' },
@@ -50,10 +52,11 @@ export function Shell({ data, children }: { data: Data; children: React.ReactNod
   const router = useRouter()
   const [notice, setNotice] = useState<Notice>()
   const [pending, busy] = useState(false)
-  const [saved, mark] = useState(data.saved)
+  const [bookmarks, mark] = useState(data.saved)
+  const saved = pagesBase ? data.saved : bookmarks
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
-    if (!data.me) {
+    if (!data.me && !pagesBase) {
       const ids = JSON.parse(localStorage.getItem('swatches') || '[]')
       queueMicrotask(() => mark(ids))
     }
@@ -73,7 +76,7 @@ export function Shell({ data, children }: { data: Data; children: React.ReactNod
     try {
       const result = await post(payload)
       if (url) router.push(typeof url === 'string' ? url : url(result))
-      router.refresh()
+      if (!pagesBase) router.refresh()
       return result
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Could not save. Please retry.')
@@ -83,10 +86,10 @@ export function Shell({ data, children }: { data: Data; children: React.ReactNod
   }
   async function toggle(work: Work, enable = !saved.includes(work.id)) {
     try {
-      if (data.me) await post({ action: 'bookmark', id: work.id, enable })
+      if (data.me || pagesBase) await post({ action: 'bookmark', id: work.id, enable })
       const list = enable ? [...saved, work.id] : saved.filter((x) => x !== work.id)
-      if (!data.me) localStorage.setItem('swatches', JSON.stringify(list))
-      mark(list)
+      if (!data.me && !pagesBase) localStorage.setItem('swatches', JSON.stringify(list))
+      if (!pagesBase) mark(list)
       flash({
         message: enable ? 'Saved to your swatch book' : 'Swatch removed',
         work,
@@ -110,11 +113,16 @@ export function Shell({ data, children }: { data: Data; children: React.ReactNod
         <Logo />
         <p>
           {pagesBase
-            ? 'Static preview · Fictional studios & illustrative images · No transactions'
+            ? 'Browser demo · Changes stay on this device · Test transactions only'
             : data.demo
               ? 'Local demo · Fictional studios & illustrative images · Test transactions only'
               : 'Textile reference library'}
         </p>
+        {pagesBase && (
+          <Link href="/guide">
+            How to try the demo <ArrowUpRight />
+          </Link>
+        )}
         <Link href="/library">
           Textile library <ArrowUpRight />
         </Link>
@@ -122,7 +130,7 @@ export function Shell({ data, children }: { data: Data; children: React.ReactNod
       <div aria-live="polite">
         {notice && (
           <div className="toast">
-            {notice.work && <img alt="" src={preview(notice.work.id) + '?small'} />}
+            {notice.work && <img alt="" src={thumbnail(notice.work.id)} />}
             {notice.message}
             {notice.undo && <button onClick={notice.undo}>Undo</button>}
             <button aria-label="Dismiss" onClick={() => setNotice(undefined)}>
@@ -194,17 +202,10 @@ function Header() {
           {saved.length > 0 && <b>{saved.length}</b>}
           <span>Saved</span>
         </Link>
-        {pagesBase ? (
-          <Link aria-label="Guide" href="/guide">
-            <BookOpen />
-            <span>Guide</span>
-          </Link>
-        ) : (
-          <Link aria-label="Account" href="/account">
-            <UserRound />
-            <span>{me ? (me.role === 'artist' ? 'Artist' : 'Designer') : 'Account'}</span>
-          </Link>
-        )}
+        <Link aria-label="Account" href="/account">
+          <UserRound />
+          <span>{me ? (me.role === 'artist' ? 'Artist' : 'Designer') : 'Account'}</span>
+        </Link>
         <button className="menu" aria-expanded={open} aria-label="Menu" onClick={() => set(!open)}>
           {open ? <X /> : <Menu />}
           <span>Menu</span>
@@ -271,11 +272,11 @@ export function Credit({ w, copy = true }: { w: Work; copy?: boolean }) {
   return (
     <div className="credit">
       <div>
-        <Link className="workName" href={'/work/' + w.id}>
+        <Link className="workName" href={workHref(w.id)}>
           {w.title} <ArrowUpRight />
         </Link>
         <div className="meta">
-          <Link href={'/artists/' + w.maker.id}>{w.maker.name}</Link> · {w.origin} · {w.technique}
+          <Link href={artistHref(w.maker.id)}>{w.maker.name}</Link> · {w.origin} · {w.technique}
         </div>
       </div>
       {copy && <Copy value={w.credit} />}
@@ -321,7 +322,7 @@ export function Terms({
             {can('repeat') ? ', repeat' : ''}
             {can('rotate') ? ', rotate' : ''}.{' '}
             {can('recolour') ? 'Recolouring allowed.' : 'Keep original colours.'}{' '}
-            {can('download') ? 'Print file after licensing.' : 'No file downloads.'}
+            {!pagesBase && can('download') ? 'Print file after licensing.' : 'No file downloads.'}
           </p>
           <small>
             {w.maker.name} receives{' '}
@@ -363,9 +364,13 @@ export function SignIn({ artist = false, back }: { artist?: boolean; back?: stri
       <p className="eyebrow">Local demo</p>
       <h1>{artist ? 'Share my artwork' : 'Designer sign-in'}</h1>
       <p>
-        {artist
-          ? 'Create a private artist login to keep your originals secure. Use only test artwork in the shared Studio 03 account.'
-          : 'Use the test designer account to save projects or request a licence.'}
+        {pagesBase
+          ? artist
+            ? 'Use a test image. Only a watermarked preview stays in this browser. You can switch profiles in Account.'
+            : 'Choose the demo designer to try a commission. Requests and test payments stay in this browser.'
+          : artist
+            ? 'Create a private artist login to keep your originals secure. Use only test artwork in the shared Studio 03 account.'
+            : 'Use the test designer account to save projects or request a licence.'}
       </p>
       <div className="row">
         <button
